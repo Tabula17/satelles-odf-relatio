@@ -137,15 +137,22 @@ En el caso de que la variable necesite tener un valor por defecto, se puede util
 ### Bucles
 Los bucles se utilizan para iterar sobre colecciones de datos. Se definen con la etiqueta `odf-tpl-loop` y se pueden utilizar dentro de tablas o listas.
 ```xml
-<text:text-input text:description="odf-tpl-loop">items#up@table:table-row as item</text:text-input>
+<text:text-input text:description="odf-tpl-loop">up@table:table-row#items as item</text:text-input>
 <text:text-input text:description="odf-tpl-text">${item.name}</text:text-input>
 ```
-La variable está conformada por el miembro en el set de datos que define el bucle (`items` en este caso) seguido del descriptor del elemento que va a repetirse en la iteración. 
-En este ejemplo`#up@table:table-row` repite en la iteración una fila de tabla ubicada como padre del nodo `<text:text-input />` que contiene la variable. 
-El miembro anterior al `@` indíca el nivel de iteración, mientras que el miembro posterior define al elemento XML que se está iterando.
-Por ejemplo si se necesita iterar un elemento en el mismo nivel, se utiliza `#left@text:p` si está posicionado antes o `#right@text:span` si está después. 
-Si es un elemento hijo del contenedor, se utiliza `#down@text:p`.
+La variable está conformada por el descriptor del elemento que va a repetirse, seguido de `#` y del miembro en el set de datos que define el bucle (`items` en este caso).
+En este ejemplo `up@table:table-row` repite en la iteración una fila de tabla ubicada como padre del nodo `<text:text-input />` que contiene la variable.
+El miembro anterior al `@` indica el nivel de iteración, mientras que el miembro posterior define al elemento XML que se está iterando.
+Por ejemplo si se necesita iterar un elemento en el mismo nivel, se utiliza `left@text:p` si está posicionado antes o `right@text:span` si está después.
+Si es un elemento hijo del contenedor, se utiliza `down@text:p`.
 En `as item` se define el alias de la variable que se utilizará para denominar a las variables hijas dentro del bucle.
+
+Para iterar sobre la raíz del set de datos (en lugar de un miembro concreto), se utiliza `@root` como miembro:
+```xml
+<text:text-input text:description="odf-tpl-loop">up@text:section#@root AS empresa</text:text-input>
+<text:text-input text:description="odf-tpl-text">${empresa.nombre}</text:text-input>
+```
+En este caso el array `$data` pasado al procesador debe ser una lista de arrays; cada uno de sus elementos se procesa usando el alias indicado (`empresa` en el ejemplo). Si `$data` no es una lista (`array_is_list()` devuelve `false`), se lanza una `ValidationException`.
 
 
 ### Condiciones

@@ -16,6 +16,7 @@ class ValidationException extends RelatioException
     public const string VALUE_NOT_SET = 'The value of "%s" is not set.';
     public const string ACTION_BEFORE_ACTION = '%s must %s before %s.';
     public const string INVALID_TYPE = 'The data type "%s" is not valid.';
+    public const string ROOT_LOOP_REQUIRES_LIST = 'The loop member "%s" requires a list of data sets; a non-list array was provided.';
     public const string INVALID_VALUE = 'The value "%s" is not valid.';
     public const string MISSING_REQUIRED_FIELD = 'The field "%s" is required and has not been provided.';
     public const string INVALID_FORMAT = 'The format of the value "%s" is not valid.';

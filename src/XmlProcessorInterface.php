@@ -4,6 +4,7 @@ namespace Tabula17\Satelles\Odf;
 
 
 use Tabula17\Satelles\Odf\Exception\StrictValueConstraintException;
+use Tabula17\Satelles\Odf\Exception\ValidationException;
 use Tabula17\Satelles\Odf\Template\TemplateConfig;
 use Tabula17\Satelles\Xml\XmlPart;
 
@@ -41,6 +42,7 @@ interface XmlProcessorInterface
      * @param string|null $alias An optional alias to target a specific section of the template.
      * @return void
      * @throws StrictValueConstraintException
+     * @throws ValidationException
      */
     public function processTemplate(XmlPart $xml, array $data, ?string $alias = null): void;
 

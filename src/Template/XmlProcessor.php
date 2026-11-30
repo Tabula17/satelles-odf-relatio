@@ -6,6 +6,7 @@ use Override;
 use Tabula17\Satelles\Odf\DataRendererInterface;
 use Tabula17\Satelles\Odf\Exception\RelatioRuntimeException;
 use Tabula17\Satelles\Odf\Exception\StrictValueConstraintException;
+use Tabula17\Satelles\Odf\Exception\ValidationException;
 use Tabula17\Satelles\Odf\OdfContainerInterface;
 use Tabula17\Satelles\Odf\Renderer\DataRenderer;
 use Tabula17\Satelles\Odf\XmlProcessorInterface;
@@ -20,6 +21,7 @@ use Tabula17\Satelles\Xml\XmlPart;
 class XmlProcessor implements XmlProcessorInterface
 {
     private const string TEMPLATE_PREFIX = 'odf-tpl-';
+    private const string ROOT_LOOP_MEMBER = '@root';
     private const array XPATH_REPLACEMENTS = [
         '/up@/' => 'ancestor-or-self::',
         '/down@/' => 'descendant-or-self::',
@@ -66,6 +68,7 @@ class XmlProcessor implements XmlProcessorInterface
      * @param string|null $alias An optional alias to target a specific section of the template.
      * @return void
      * @throws StrictValueConstraintException
+     * @throws ValidationException
      */
     #[Override]
     public function processTemplate(XmlPart $xml, array $data, ?string $alias = null): void
@@ -92,6 +95,7 @@ class XmlProcessor implements XmlProcessorInterface
      * @param string $alias The alias identifying the specific section or context for processing.
      * @return void
      * @throws StrictValueConstraintException
+     * @throws ValidationException
      */
     private function processTemplatesInLoop(XmlPart $xml, array $data, string $alias): void
     {
@@ -150,6 +154,8 @@ class XmlProcessor implements XmlProcessorInterface
      * @param array $data An associative array containing the data for loop substitution.
      * @param string|null $alias An optional alias to limit processing to a specific section of the template.
      * @return void
+     * @throws StrictValueConstraintException
+     * @throws ValidationException
      */
     private function processLoopTemplates(XmlPart $xml, array $data, ?string $alias = null): void
     {
@@ -163,12 +169,14 @@ class XmlProcessor implements XmlProcessorInterface
     /**
      * Processes a loop node within the XML structure by evaluating the provided data
      * and dynamically applying transformations. Repeats the processing on matching nodes
-     * and substitutes content based on the specified loop configuration.
+     * and substitutes content based on the specified loop configuration. The `@root` member
+     * makes the loop iterate over the root of the supplied data array.
      *
      * @param mixed $node The loop node to process, which may include query and alias definitions.
-     * @param array $data An associative array containing the data used for populating the loop.
+     * @param array $data The data used for populating the loop; a list when the `@root` member is used.
      * @return void
      * @throws StrictValueConstraintException
+     * @throws ValidationException
      */
     private function processLoopNode(mixed $node, array $data): void
     {
@@ -178,15 +186,23 @@ class XmlProcessor implements XmlProcessorInterface
             $normalizedString = str_ireplace(' as ', '|||', $scriptParts[1]);
             $loopDataMembers = explode('|||', $normalizedString);
             $loopMember = trim($loopDataMembers[0]);
-            $loopAlias = trim($loopDataMembers[1]);
-            if (isset($data[$loopMember]) && is_array($data[$loopMember])) {
-                $loopNode = $node->xpath($loopNodeQuery);
-                $node->setAttribute('text:description', "{$this->getTemplateName(TemplateConfig::LOOP)}-$loopMember"); //
-                $node->delete();
-                foreach ($loopNode as $loop) {
-                    $this->processTemplate($loop, $data[$loopMember], $loopAlias);
-                    $loop->delete();
-                }
+            $loopAlias = trim($loopDataMembers[1] ?? '');
+            $loopData = $loopMember === self::ROOT_LOOP_MEMBER
+                ? $data
+                : ($data[$loopMember] ?? null);
+            if (!is_array($loopData)) {
+                return;
+            }
+            if ($loopMember === self::ROOT_LOOP_MEMBER && !array_is_list($loopData)) {
+                throw new ValidationException(sprintf(ValidationException::ROOT_LOOP_REQUIRES_LIST, $loopMember));
+            }
+
+            $loopNode = $node->xpath($loopNodeQuery);
+            $node->setAttribute('text:description', "{$this->getTemplateName(TemplateConfig::LOOP)}-$loopMember"); //
+            $node->delete();
+            foreach ($loopNode as $loop) {
+                $this->processTemplate($loop, $loopData, $loopAlias);
+                $loop->delete();
             }
         }
     }

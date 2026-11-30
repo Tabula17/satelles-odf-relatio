@@ -3,6 +3,7 @@
 namespace Tabula17\Satelles\Odf\Tests\Template;
 
 use PHPUnit\Framework\TestCase;
+use Tabula17\Satelles\Odf\Exception\ValidationException;
 use Tabula17\Satelles\Odf\File\OdfContainer;
 use Tabula17\Satelles\Odf\Renderer\DataRenderer;
 use Tabula17\Satelles\Odf\Template\XmlProcessor;
@@ -64,6 +65,49 @@ class XmlProcessorTest extends TestCase
         $result = $xml->asXml();
         $this->assertStringContainsString('Item 1', $result);
         $this->assertStringContainsString('Item 2', $result);
+    }
+
+    public function testProcessTemplateWithRootLoop(): void
+    {
+        $xml = new XmlPart(self::XML_HEADER . '
+                <text:section>
+                    <text:text-input text:description="odf-tpl-loop">up@text:section#@root AS empresa</text:text-input>
+                    <text:p>
+                        <text:text-input text:description="odf-tpl-text">${empresa.nombre}</text:text-input>
+                    </text:p>
+                </text:section>
+            </office:document-content>');
+
+        $data = [
+            ['nombre' => 'Empresa 1'],
+            ['nombre' => 'Empresa 2']
+        ];
+
+        $this->processor->processTemplate($xml, $data);
+
+        $result = $xml->asXml();
+        $this->assertSame(2, substr_count($result, '<text:section>'));
+        $this->assertStringContainsString('Empresa 1', $result);
+        $this->assertStringContainsString('Empresa 2', $result);
+        $this->assertStringNotContainsString('${empresa.nombre}', $result);
+        $this->assertStringNotContainsString('odf-tpl-loop">up@text:section#@root', $result);
+    }
+
+    public function testRootLoopThrowsWhenDataIsNotAList(): void
+    {
+        $xml = new XmlPart(self::XML_HEADER . '
+                <text:section>
+                    <text:text-input text:description="odf-tpl-loop">up@text:section#@root AS empresa</text:text-input>
+                    <text:p>
+                        <text:text-input text:description="odf-tpl-text">${empresa.nombre}</text:text-input>
+                    </text:p>
+                </text:section>
+            </office:document-content>');
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage(sprintf(ValidationException::ROOT_LOOP_REQUIRES_LIST, '@root'));
+
+        $this->processor->processTemplate($xml, ['nombre' => 'Empresa 1']);
     }
 
     public function testProcessTemplateWithConditional(): void
