@@ -199,14 +199,11 @@ class XmlProcessor implements XmlProcessorInterface
 
             $loopNode = $node->xpath($loopNodeQuery);
             $node->setAttribute('text:description', "{$this->getTemplateName(TemplateConfig::LOOP)}-$loopMember"); //
-            // No borrar el nodo contenedor antes de duplicar los loops: hacerlo desconecta
-            // a los nodos `$loop` del documento y XmlPart::duplicate() ya no puede
-            // resolver el clon insertado vía XPath (devuelve null).
+            $node->delete();
             foreach ($loopNode as $loop) {
                 $this->processTemplate($loop, $loopData, $loopAlias);
                 $loop->delete();
             }
-            $node->delete();
         }
     }
 
