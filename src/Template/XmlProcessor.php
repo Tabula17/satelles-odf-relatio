@@ -80,8 +80,26 @@ class XmlProcessor implements XmlProcessorInterface
             $this->processTextNodes($xml, $data);
             $this->processMedia($xml, $data, $this->getTemplateName(TemplateConfig::IMAGE));
             $this->processMedia($xml, $data, $this->getTemplateName(TemplateConfig::SVG));
+            // Quitar cualquier marcador de la librería que haya quedado sin procesar.
+            $this->cleanupUnprocessedTags($xml);
         } else {
             $this->processTemplatesInLoop($xml, $data, $alias);
+        }
+    }
+
+    /**
+     * Elimina los marcadores `odf-tpl-*` que no fueron procesados (por ejemplo,
+     * un loop cuyo miembro de datos no vino en el payload). Evita que la etiqueta
+     * del template quede impresa en el documento final.
+     */
+    private function cleanupUnprocessedTags(XmlPart $xml): void
+    {
+        $prefix = self::TEMPLATE_PREFIX;
+        $leftovers = $xml->xpath(
+            "descendant::text:text-input[starts-with(@text:description, '{$prefix}')]"
+        );
+        foreach ($leftovers as $node) {
+            $node->delete();
         }
     }
 
@@ -191,6 +209,9 @@ class XmlProcessor implements XmlProcessorInterface
                 ? $data
                 : ($data[$loopMember] ?? null);
             if (!is_array($loopData)) {
+                // El miembro no existe en los datos: quitar el marcador del loop
+                // para que no quede impreso en el documento final.
+                $node->delete();
                 return;
             }
             if ($loopMember === self::ROOT_LOOP_MEMBER && !array_is_list($loopData)) {
